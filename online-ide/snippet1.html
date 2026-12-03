@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        iframe {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            margin: 0;
+            padding: 0;
+            border: none;
+            display: block;
+        }
+    </style>
+</head>
+<body>
+<iframe srcdoc="<style>html, body { margin: 0 !important; padding: 0 !important; width: 100vw; height: 100vh; }</style><script>window.jo_doc = window.frameElement.textContent;</script><script src='https://embed.learnj.de/include/js/includeide/includeIDE.js'></script>" frameborder="0">
+{'withErrorList': true}
+<script type="plain/text" title="LazyStream.java">
+public class Option<T> {
+public final T value;
+public Option(T value) {
+this.value = value;
+}
+}
+
+
+
+public abstract class LazyStream<T> implements Stream<T> , Iterator<T> {
+@Override
+public void forEach(Consumer < ? super T > action) {
+while (hasNext()) {
+action.accept(next());
+}
+}
+
+@Override
+public long count() {
+long n = 0;
+while (hasNext()) {
+next();
+n++;
+}
+return n;
+}
+
+@Override
+public Object[] toArray() {
+final Collection<T> collection = new ArrayList<>();
+forEach(element -> collection.add(element));
+// sollte eigentlich auch funktionieren: forEach(collection::add);
+return collection.toArray();
+}
+
+@Override
+public LazyStream<T> filter(Predicate < ? super T > predicate) {
+return new LazyStream<T>() {
+private Option<T> current;
+
+@Override
+public boolean hasNext() {
+if (current != null) return true;
+while (LazyStream.this.hasNext()) {
+final T element = LazyStream.this.next();
+if (predicate.test(element)) {
+current = new Option<>(element);
+return true;
+}
+}
+return false;
+}
+
+@Override
+public T next() {
+if (current == null && !hasNext()) throw new NoSuchElementException();
+final var element = current;//.value;
+current = null;
+return element; // das sollte nicht erlaubt sein
+}
+};
+}
+
+@Override
+public<R> LazyStream<R> map(Function < ? super T, ? extends R > mapper) {
+return new LazyStream<R>() {
+@Override
+public boolean hasNext() { return LazyStream.this.hasNext(); }
+
+@Override
+public R next() { return mapper.apply(LazyStream.this.next()); }
+};
+}
+
+public static<T> LazyStream<T> fromIterator(Iterator < ? extends T > iterator) {
+return new LazyStream<T>() {
+@Override
+public boolean hasNext() { return iterator.hasNext(); }
+
+@Override
+public T next() { return iterator.next(); }
+};
+}
+}</script>
+</iframe>
+</body>
+</html>
